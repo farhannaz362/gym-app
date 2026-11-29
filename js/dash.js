@@ -111,13 +111,13 @@
         '<div class="stat"><div class="stat-num">6</div><div class="stat-label">Expiring this week</div></div>' +
       '</div>' +
       '<div class="grid-2">' +
-        '<div class="card"><div class="flex-between"><h3>Inside now</h3><button class="btn btn-ghost btn-sm" onclick="App.go(\'#/dash/live\')">View all →</button></div>' + insideRows + '</div>' +
-        '<div class="card"><div class="flex-between"><h3>Drift before renewal</h3><button class="btn btn-ghost btn-sm" onclick="App.go(\'#/dash/reports\')">Full report →</button></div>' +
+        '<div class="card"><div class="flex-between"><h3>Inside now</h3><button class="btn btn-ghost btn-sm" onclick="App.go(\'#/dash/live\')">View all ›</button></div>' + insideRows + '</div>' +
+        '<div class="card"><div class="flex-between"><h3>Drift before renewal</h3><button class="btn btn-ghost btn-sm" onclick="App.go(\'#/dash/reports\')">Full report ›</button></div>' +
           '<p class="card-sub">Training is fading while the plan still has time left.</p>' + driftRows + '</div>' +
       '</div>' +
       '<div class="grid-2">' +
-        '<div class="card"><div class="flex-between"><h3>Expiring this week</h3><button class="btn btn-ghost btn-sm" onclick="App.go(\'#/dash/renewals\')">View all →</button></div>' + expRows + '</div>' +
-        '<div class="card"><div class="flex-between"><h3>Recent payments</h3><button class="btn btn-ghost btn-sm" onclick="App.go(\'#/dash/payments\')">View all →</button></div>' + payRows + '</div>' +
+        '<div class="card"><div class="flex-between"><h3>Expiring this week</h3><button class="btn btn-ghost btn-sm" onclick="App.go(\'#/dash/renewals\')">View all ›</button></div>' + expRows + '</div>' +
+        '<div class="card"><div class="flex-between"><h3>Recent payments</h3><button class="btn btn-ghost btn-sm" onclick="App.go(\'#/dash/payments\')">View all ›</button></div>' + payRows + '</div>' +
       '</div>';
   }
 
@@ -133,7 +133,7 @@
         '<option value="walkin">Walk-in (no membership — other gym card)</option></select></div>' +
         '<button class="btn btn-primary btn-block" onclick="DashViews.doScan()">Simulate scan</button>' +
         '<button class="btn btn-ghost btn-block mt8" onclick="DashViews.codeUsed()">Code already used — demo</button>' +
-        '<div id="scanResult" class="mt16"><div class="empty"><div class="big">▦</div>Ready to scan — pick a member and tap “Simulate scan”.</div></div>' +
+        '<div id="scanResult" class="mt16"><div class="empty"><span class="big-ico">' + window.App.icon("qr") + '</span>Ready to scan — pick a member and tap “Simulate scan”.</div></div>' +
       '</div>' +
       '<div class="grid-2">' +
         '<div class="card"><h3>Pending sync</h3><p class="card-sub">Scans taken offline wait here until the connection returns.</p>' +
@@ -150,26 +150,26 @@
     if (!sel || !box) return;
     var val = sel.value;
     if (val === "walkin") {
-      box.innerHTML = scanHTML("red", "✕", "Wrong gym",
+      box.innerHTML = scanHTML("red", window.App.icon("xCircle"), "Wrong gym",
         "This pass belongs to another gym. No entry — ask them to check with their own gym.");
       return;
     }
     var m = memberById(val);
-    if (!m) { box.innerHTML = scanHTML("red", "✕", "Member not found", "Pick a member from the list and scan again."); return; }
+    if (!m) { box.innerHTML = scanHTML("red", window.App.icon("xCircle"), "Member not found", "Pick a member from the list and scan again."); return; }
     var t = nowTime();
     if (m.status === "expired") {
-      box.innerHTML = scanHTML("red", "✕", "Membership expired",
+      box.innerHTML = scanHTML("red", window.App.icon("xCircle"), "Membership expired",
         esc(m.name) + " — " + esc(m.plan) + ", expired " + esc(m.expiry) + ". No entry — send to renew.",
         '<button class="btn btn-primary mt12" onclick="DashViews.openRenew(\'' + m.id + '\')">Renew now</button>');
       return;
     }
     if (m.status === "frozen") {
-      box.innerHTML = scanHTML("red", "✕", "Membership frozen",
+      box.innerHTML = scanHTML("red", window.App.icon("xCircle"), "Membership frozen",
         esc(m.name) + " — " + esc(m.plan) + ". No entry — contact Front Desk.");
       return;
     }
     if (m.status === "cancelled") {
-      box.innerHTML = scanHTML("red", "✕", "Membership cancelled",
+      box.innerHTML = scanHTML("red", window.App.icon("xCircle"), "Membership cancelled",
         esc(m.name) + " — this membership is cancelled. No entry — speak to the Manager.");
       return;
     }
@@ -178,7 +178,7 @@
         Mock.checkedInToday.add(m.id);
         Mock.insideNow.unshift({ name: m.name, time: t, plan: m.plan });
       }
-      box.innerHTML = scanHTML("amber", "!",
+      box.innerHTML = scanHTML("amber", window.App.icon("alert"),
         "In grace period — " + graceLeft(m) + " days left",
         esc(m.name) + " — " + esc(m.plan) + ". Let them in, remind to renew.",
         '<button class="btn btn-primary mt12" onclick="DashViews.openRenew(\'' + m.id + '\')">Renew now</button>');
@@ -188,7 +188,7 @@
     if (Mock.checkedInToday.has(m.id)) {
       var prev = Mock.insideNow.find(function (p) { return p.name === m.name; });
       var at = prev ? prev.time : "earlier today";
-      box.innerHTML = scanHTML("amber", "!",
+      box.innerHTML = scanHTML("amber", window.App.icon("alert"),
         "Already checked in today at " + esc(at),
         esc(m.name) + " — " + esc(m.plan) + ". Second check-in opens after 4 hours.");
       return;
@@ -196,16 +196,16 @@
     Mock.checkedInToday.add(m.id);
     m.streak = (m.streak || 0) + 1;
     Mock.insideNow.unshift({ name: m.name, time: t, plan: m.plan });
-    box.innerHTML = scanHTML("green", "✓",
+    box.innerHTML = scanHTML("green", window.App.icon("checkCircle"),
       "Checked in — " + m.name + ", " + m.plan + ", " + t + ", streak +1",
       "Welcome in. Streak is now " + m.streak + " day" + (m.streak === 1 ? "" : "s") + ".",
-      '<button class="btn btn-ghost mt12" onclick="App.go(\'#/dash/member/' + m.id + '\')">View member →</button>');
+      '<button class="btn btn-ghost mt12" onclick="App.go(\'#/dash/member/' + m.id + '\')">View member ›</button>');
   }
 
   function codeUsed() {
     var box = document.getElementById("scanResult");
     if (!box) return;
-    box.innerHTML = scanHTML("red", "✕", "Code already used",
+    box.innerHTML = scanHTML("red", window.App.icon("xCircle"), "Code already used",
       "Possible screenshot — this code was already scanned. Verify ID or OTP before letting them in.",
       '<button class="btn btn-primary mt12" onclick="DashViews.openManualCheckin()">Open manual check-in</button>');
   }
@@ -284,7 +284,7 @@
     }).join("");
     var body = Mock.insideNow.length
       ? '<div class="table-wrap"><table class="table"><thead><tr><th>Member</th><th>Checked in</th><th>Plan</th><th></th></tr></thead><tbody>' + rows + '</tbody></table></div>'
-      : '<div class="empty"><div class="big">●</div>Nobody inside right now.<br><button class="btn btn-primary mt12" onclick="App.go(\'#/dash/scanner\')">Scan someone in</button></div>';
+      : '<div class="empty">Nobody inside right now.<br><button class="btn btn-primary mt12" onclick="App.go(\'#/dash/scanner\')">Scan someone in</button></div>';
     return pageHead("Inside now", Mock.insideNow.length + " members in the gym right now · " + esc(C.TODAY),
         '<button class="btn btn-primary" onclick="App.go(\'#/dash/scanner\')">Scan</button>') +
       '<div class="card">' + body + '</div>';
@@ -321,7 +321,7 @@
       return '<tr data-search="' + esc((m.name + " " + m.phone).toLowerCase()) + '" data-status="' + m.status + '">' +
         '<td><div class="flex">' + avatar(m.name, "sm") + '<b>' + esc(m.name) + '</b></div></td>' +
         '<td>' + esc(m.phone) + '</td><td>' + esc(m.plan) + '</td><td>' + esc(m.expiry) + '</td>' +
-        '<td>' + badge(m.status) + '</td><td>' + m.streak + ' 🔥</td><td>' + acts + '</td></tr>';
+        '<td>' + badge(m.status) + '</td><td>' + m.streak + ' days</td><td>' + acts + '</td></tr>';
     }).join("");
     return pageHead("Members", DB.gym.members + " members · " + esc(C.GYM_NAME),
         isTrainer() ? "" : '<button class="btn btn-primary" onclick="App.go(\'#/dash/add-member\')">Add member</button>') +
@@ -377,7 +377,7 @@
         '<button class="btn btn-ghost" onclick="DashViews.checkInMember(\'' + m.id + '\')">Manual check-in</button></div>';
     }
     var attRows = DB.attendance.map(function (a) {
-      return '<tr><td>' + esc(a.date) + '</td><td>' + esc(a.time) + '</td><td>' + esc(a.method) + '</td><td>' + a.streak + ' 🔥</td></tr>';
+      return '<tr><td>' + esc(a.date) + '</td><td>' + esc(a.time) + '</td><td>' + esc(a.method) + '</td><td>' + a.streak + ' days</td></tr>';
     }).join("");
     var pays = Mock.payments.filter(function (p) { return p.member === m.name; });
     var payRows = pays.length ? pays.map(function (p) {
@@ -391,12 +391,12 @@
     }).join("") : '<div class="empty">No issues from this member.</div>';
 
     return pageHead(m.name, esc(C.GYM_NAME) + " · Member profile",
-        '<button class="btn btn-ghost" onclick="App.go(\'#/dash/members\')">← Members</button>') +
+        '<button class="btn btn-ghost" onclick="App.go(\'#/dash/members\')">‹ Members</button>') +
       '<div class="card"><div class="flex">' + avatar(m.name) + '<div class="grow"><h3>' + esc(m.name) + '</h3>' +
         '<p class="card-sub">' + esc(m.phone) + ' · Trainer: ' + esc(m.trainer) + '</p></div>' + badge(m.status) + '</div>' +
         '<div class="kv"><span class="k">Plan</span><span class="v">' + esc(m.plan) + '</span></div>' +
         '<div class="kv"><span class="k">Expiry</span><span class="v">' + esc(m.expiry) + ' · ' + daysLeftText(m) + '</span></div>' +
-        '<div class="kv"><span class="k">Streak</span><span class="v">' + m.streak + ' days 🔥</span></div>' +
+        '<div class="kv"><span class="k">Streak</span><span class="v">' + m.streak + ' days</span></div>' +
         '<div class="kv"><span class="k">Last visit</span><span class="v">' + esc(m.lastVisit) + '</span></div>' +
         actions + '</div>' +
       '<div class="card"><h3>Attendance</h3><p class="card-sub">Recent check-ins.</p>' +
@@ -493,7 +493,7 @@
       return '<option value="' + esc(p.name) + '">' + esc(p.name) + ' — ' + money(p.price) + ' / ' + esc(p.duration) + '</option>';
     }).join("");
     return pageHead("Add member", "Create a member and send them a WhatsApp invite · " + esc(C.GYM_NAME),
-        '<button class="btn btn-ghost" onclick="App.go(\'#/dash/members\')">← Members</button>') +
+        '<button class="btn btn-ghost" onclick="App.go(\'#/dash/members\')">‹ Members</button>') +
       '<div class="card">' +
         '<div class="field"><label>Full name</label><input class="input" id="addName" placeholder="e.g. Ahmed Raza"></div>' +
         '<div class="field"><label>Phone</label><input class="input" id="addPhone" placeholder="03XX-XXXXXXX" inputmode="tel"></div>' +
@@ -594,7 +594,7 @@
       btns = '<div class="callout callout-blue">Trainer view — read only.</div>';
     }
     return pageHead("Payment " + p.id, esc(p.member) + " · " + esc(p.date),
-        '<button class="btn btn-ghost" onclick="App.go(\'#/dash/payments\')">← Payments</button>') +
+        '<button class="btn btn-ghost" onclick="App.go(\'#/dash/payments\')">‹ Payments</button>') +
       '<div class="card">' +
         '<div class="kv"><span class="k">Member</span><span class="v">' + esc(p.member) + '</span></div>' +
         '<div class="kv"><span class="k">Amount</span><span class="v">' + money(p.amount) + '</span></div>' +
@@ -661,8 +661,7 @@
     });
     var rows = sorted.map(function (i) {
       var od = issueIsOverdue(i);
-      return '<div class="card" data-status="' + i.status + '" data-cat="' + esc(i.category) + '" onclick="App.go(\'#/dash/issue/' + i.id + '\')" style="cursor:pointer' +
-        (od ? ';border-left:4px solid #FF4D5E' : '') + '">' +
+      return '<div class="card" data-status="' + i.status + '" data-cat="' + esc(i.category) + '" onclick="App.go(\'#/dash/issue/' + i.id + '\')" style="cursor:pointer">' +
         '<div class="flex-between"><b>' + esc(i.id) + ' — ' + esc(i.title) + '</b>' + badge(i.status) + '</div>' +
         '<p class="small muted mt8">' + esc(i.member) + ' · ' + esc(i.category) + ' · via ' + esc(i.via) + ' · ' + esc(i.age) +
         ' · Priority: ' + esc(i.priority) + '</p>' +
@@ -709,7 +708,7 @@
       }
     }
     return pageHead("Issue " + i.id, esc(i.member) + " · " + esc(i.age),
-        '<button class="btn btn-ghost" onclick="App.go(\'#/dash/issues\')">← Issues</button>') +
+        '<button class="btn btn-ghost" onclick="App.go(\'#/dash/issues\')">‹ Issues</button>') +
       '<div class="card"><div class="flex-between"><h3>' + esc(i.title) + '</h3>' + badge(i.status) + '</div>' +
         '<div class="kv"><span class="k">Member</span><span class="v">' + esc(i.member) + '</span></div>' +
         '<div class="kv"><span class="k">Category</span><span class="v">' + esc(i.category) + ' · Priority ' + esc(i.priority) + '</span></div>' +
@@ -877,7 +876,7 @@
       }
     }
     return pageHead(e.name, esc(e.type) + " · " + esc(e.zone),
-        '<button class="btn btn-ghost" onclick="App.go(\'#/dash/equipment\')">← Equipment</button>') +
+        '<button class="btn btn-ghost" onclick="App.go(\'#/dash/equipment\')">‹ Equipment</button>') +
       '<div class="card"><div class="flex">' + avatar(e.name, "gold") + '<div class="grow"><h3>' + esc(e.name) + '</h3>' +
         '<p class="card-sub">Serial ' + esc(serial) + '</p></div>' + badge(e.status) + '</div>' +
         '<div class="kv"><span class="k">Type</span><span class="v">' + esc(e.type) + '</span></div>' +
@@ -1111,6 +1110,32 @@
     window.App.toast("Switched to " + pkg.name + " — billing updated");
   }
 
+  /* ================= 16. MORE (tab bar overflow) ================= */
+  function more() {
+    var openCount = Mock.issues.filter(function (i) { return i.status === "open"; }).length;
+    function row(label, sub, goTo, extra) {
+      return '<button class="list-row" onclick="App.go(\'' + goTo + '\')"><div class="grow"><div class="bold">' + esc(label) + '</div>' +
+        (sub ? '<div class="small muted">' + esc(sub) + '</div>' : '') + '</div>' + (extra || '') + '<span class="chev">›</span></button>';
+    }
+    var roles = ["owner", "manager", "frontdesk", "trainer"].map(function (r) {
+      return '<option value="' + r + '"' + (Mock.role === r ? " selected" : "") + ">" + r[0].toUpperCase() + r.slice(1) + "</option>";
+    }).join("");
+    return pageHead("More", esc(C.GYM_NAME) + " · Viewing as " + roleLabel()) +
+      '<div class="card">' +
+      row("Inside now", Mock.insideNow.length + " members in the gym right now", "#/dash/live") +
+      row("Renewals", "Expiring in the next 7 days, or in grace", "#/dash/renewals") +
+      row("Issues", openCount + " open · oldest open first", "#/dash/issues", openCount ? '<span class="badge b-red">' + openCount + ' open</span>' : "") +
+      row("Equipment", Mock.equipment.length + " items", "#/dash/equipment") +
+      row("Reports", "Drift, attendance and revenue", "#/dash/reports") +
+      row("Settings", "Gym details, plans, staff, packages", "#/dash/settings") + "</div>" +
+      '<div class="card"><div class="field"><label>View as role</label><select class="input" onchange="App.setRole(this.value)">' + roles + "</select>" +
+      '<p class="small muted mt8">Trainer sees assigned members read-only. Front Desk can scan, check in and take cash, but cannot change prices.</p></div></div>' +
+      '<div class="card"><div class="list-row"><div class="grow"><div class="bold">Dark mode</div>' +
+      '<div class="small muted">Easier on the eyes at night</div></div>' +
+      '<span class="toggle"><input type="checkbox" id="themeToggle"' + (Mock.theme === "dark" ? " checked" : "") + ' onchange="App.toggleTheme()"><span class="track"></span></span></div></div>' +
+      '<button class="btn btn-ghost btn-block" onclick="App.go(\'#/\')">Back to member app</button>';
+  }
+
   /* ---------- mount (runs after render) ---------- */
   function mount(route, id) {
     if (route === "settings" && _settingsTab && _settingsTab !== "gym") {
@@ -1136,6 +1161,7 @@
     equipment: equipment,
     equipmentDetail: equipmentDetail,
     settings: settings,
+    more: more,
     mount: mount,
     /* actions used by inline onclick handlers */
     doScan: doScan,

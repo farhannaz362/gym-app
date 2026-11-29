@@ -17,7 +17,7 @@
       (sub ? '<div class="sub">' + esc(sub) + '</div>' : '') + '</div>';
   }
   function back(to, label) {
-    return '<button class="back-link" onclick="App.go(\'' + to + '\')">← ' + esc(label || 'Back') + '</button>';
+    return '<button class="back-link" onclick="App.go(\'' + to + '\')">‹ ' + esc(label || 'Back') + '</button>';
   }
   function segBtn(label, on, onclick) {
     return '<button class="' + (on ? 'on' : '') + '" onclick="' + onclick + '">' + esc(label) + '</button>';
@@ -68,7 +68,7 @@
       return !q || ex.name.toLowerCase().indexOf(q) !== -1 || ex.muscle.toLowerCase().indexOf(q) !== -1;
     });
     list.innerHTML = rows.length ? rows.map(libraryRow).join('')
-      : '<div class="empty"><div class="big">🔍</div><p>No exercises match that search.</p><button class="btn btn-ghost btn-sm mt8" onclick="MemberViews.filterExercises(\'\');document.getElementById(\'exSearch\').value=\'\'">Clear search</button></div>';
+      : '<div class="empty"><span class="big-ico">' + App.icon('search') + '</span><p>No exercises match that search.</p><button class="btn btn-ghost btn-sm mt8" onclick="MemberViews.filterExercises(\'\');document.getElementById(\'exSearch\').value=\'\'">Clear search</button></div>';
   }
   function parseSets(setsStr) {
     var m = String(setsStr || '').match(/(\d+)\s*[×x]\s*(\d+)/);
@@ -133,17 +133,17 @@
     var h = hero();
     return '<div class="flex-between"><div><div class="screen-head" style="padding-bottom:0"><h1>Good morning, Ahmed</h1>' +
       '<div class="sub">' + esc(C.TODAY) + ' · ' + esc(C.GYM_NAME) + '</div></div></div>' +
-      '<button class="btn btn-ghost btn-sm" onclick="App.go(\'#/notifications\')">🔔 Notifications</button></div>' +
+      '<button class="btn btn-ghost btn-sm" onclick="App.go(\'#/notifications\')"><span class="ico-inline">' + App.icon('bell') + '</span>Notifications</button></div>' +
       '<div class="card mt12"><div class="flex-between"><span class="chip chip-on">' + esc(h.plan) + '</span>' +
       App.statusBadge(h.status) + '</div>' + weekStripHTML() +
       '<div class="rings mt12">' +
-      '<div>' + App.ringHTML(h.checkinsThisWeek, h.sessionsPerWeek, '#00C389', h.checkinsThisWeek + '/' + h.sessionsPerWeek) + '<div class="ring-label">Check-ins</div><div class="ring-sub">this week</div></div>' +
-      '<div>' + App.ringHTML(streak(), 15, '#F5B301', String(streak())) + '<div class="ring-label">🔥 Streak</div><div class="ring-sub">days in a row</div></div>' +
-      '<div>' + App.ringHTML(h.workoutMinutes, h.workoutMinutesGoal, '#2563EB', String(h.workoutMinutes)) + '<div class="ring-label">Minutes</div><div class="ring-sub">of ' + h.workoutMinutesGoal + ' this month</div></div>' +
+      '<div>' + App.ringHTML(h.checkinsThisWeek, h.sessionsPerWeek, 'var(--accent)', h.checkinsThisWeek + '/' + h.sessionsPerWeek) + '<div class="ring-label">Check-ins</div><div class="ring-sub">this week</div></div>' +
+      '<div>' + App.ringHTML(streak(), 15, 'var(--gold)', String(streak())) + '<div class="ring-label">Streak</div><div class="ring-sub">days in a row</div></div>' +
+      '<div>' + App.ringHTML(h.workoutMinutes, h.workoutMinutesGoal, 'var(--ring-grey)', String(h.workoutMinutes)) + '<div class="ring-label">Minutes</div><div class="ring-sub">of ' + h.workoutMinutesGoal + ' this month</div></div>' +
       '</div>' +
       '<p class="small muted center mt8">2 of 3 sessions left this week — one more and the week is yours.</p></div>' +
       '<button class="next-card" onclick="App.go(\'#/workout/pull\')"><span class="tag">Today · Rest day</span>' +
-      '<h3>Pull Day</h3><p>Next session · Wednesday · 5 exercises</p><span class="play">▶</span></button>' +
+      '<h3>Pull Day</h3><p>Next session · Wednesday · 5 exercises</p><span class="play">' + App.icon('play', true) + '</span></button>' +
       '<div class="card"><div class="flex-between"><h3>Monthly challenge</h3><span class="bold">6 / 11</span></div>' +
       '<p class="card-sub">Workouts this month — 5 more to finish November.</p>' +
       '<div class="progress gold mt8"><i style="width:55%"></i></div></div>' +
@@ -161,7 +161,7 @@
   function pass() {
     var h = hero();
     var checked = Mock.heroCheckedIn
-      ? '<div class="callout callout-green">✅ Checked in today at 07:02 — streak ' + streak() + ' days. Keep it going!</div>' : '';
+      ? '<div class="callout callout-green">Checked in today at 07:02 — streak ' + streak() + ' days. Keep it going!</div>' : '';
     return head('My Pass', esc(C.GYM_NAME) + ' · Show this at reception') +
       '<div class="center"><div class="qr-box" onclick="App.refreshQr()"><canvas id="qrCanvas" width="212" height="212"></canvas></div>' +
       '<div class="countdown" id="qrCountdown">Refreshes in <b>30s</b> — tap the code to refresh now</div>' +
@@ -170,7 +170,7 @@
       '<h3 class="mt8">Ahmed</h3><p class="small muted">' + esc(h.plan) + ' · Member 313-0042</p>' +
       '<p class="small muted">Expires 4 Dec 2026</p></div>' +
       checked +
-      '<div class="callout callout-amber">⏰ Expires in 5 days — renew now to keep checking in without a break.</div>' +
+      '<div class="callout callout-amber">Expires in 5 days — renew now to keep checking in without a break.</div>' +
       '<button class="btn btn-primary btn-block" onclick="App.go(\'#/pay\')">Renew — ' + money(h.planPrice) + '</button>' +
       '<button class="btn btn-bright btn-block mt8" onclick="App.checkInDemo()">Simulate a scan at reception</button>' +
       '<button class="btn btn-ghost btn-block mt8" onclick="MemberViews.showExpiredPass()">Preview expired state</button>' +
@@ -241,7 +241,7 @@
       }
       html += '</div>';
     });
-    html += '<button class="btn btn-ghost btn-block" onclick="MemberViews.restSheet()">⏱ Rest timer — 1:30</button>' +
+    html += '<button class="btn btn-ghost btn-block" onclick="MemberViews.restSheet()">Rest timer — 1:30</button>' +
       '<button class="btn btn-primary btn-block mt8" onclick="MemberViews.finishSheet(\'' + r.id + '\')">Finish workout</button>';
     return html;
   }
@@ -292,8 +292,8 @@
       '<div class="card"><h3>Activity</h3><p class="card-sub">Check-in days over the last weeks.</p>' + heatmapHTML() + '</div>' +
       '<div class="card"><div class="flex-between"><h3>Monthly challenge</h3><span class="bold">6 / 11</span></div>' +
       '<div class="progress gold mt8"><i style="width:55%"></i></div><p class="small muted mt8">5 more workouts to finish November.</p></div>' +
-      '<div class="card"><h3>Badges</h3><div class="chip-row mt8"><span class="chip chip-on">🔥 12-day streak</span>' +
-      '<span class="chip">🌅 Early bird</span><span class="chip">💪 6 workouts</span><span class="chip">🎯 15-day badge: 3 to go</span></div></div></div>' +
+      '<div class="card"><h3>Badges</h3><div class="chip-row mt8"><span class="chip chip-on">12-day streak</span>' +
+      '<span class="chip">Early bird</span><span class="chip">6 workouts</span><span class="chip">15-day badge: 3 to go</span></div></div></div>' +
       '<div id="st-body" style="display:none"><div class="card"><div class="flex-between"><div><h3>Body weight</h3>' +
       '<p class="card-sub">Goal 77 kg — 1.7 kg to go</p></div><span class="stat-num">78.7 kg</span></div>' +
       '<div class="progress mt8"><i style="width:72%"></i></div></div>' +
@@ -378,7 +378,7 @@
         '<div class="small muted">' + esc(p.id) + ' · ' + esc(p.date) + '</div></div>' + App.statusBadge(p.status) + '</div></button>';
     }).join('');
     return back('#/membership', 'Membership') + head('Payment history', 'Receipts for Plan Gold.') +
-      (list.length ? rows : '<div class="empty"><div class="big">🧾</div><p>No payments yet.</p>' +
+      (list.length ? rows : '<div class="empty"><p>No payments yet.</p>' +
       '<button class="btn btn-primary mt12" onclick="App.go(\'#/pay\')">Renew now</button></div>');
   }
 
@@ -389,7 +389,7 @@
       '<div class="card">' + DB.attendance.map(function (a) {
         return '<div class="list-row"><div class="grow"><div class="bold">' + esc(a.date) + '</div>' +
           '<div class="small muted">' + esc(a.method) + (a.time !== '—' ? ' · ' + esc(a.time) : '') + '</div></div>' +
-          '<span class="badge b-gold">🔥 ' + a.streak + '</span></div>';
+          '<span class="badge b-gold">' + a.streak + ' days</span></div>';
       }).join('') + '</div>';
   }
 
@@ -403,7 +403,7 @@
       '<option>Cleanliness</option><option>Trainer</option><option>App</option></select></div>' +
       '<div class="field"><label>Description <span class="muted" id="issueCount">0 / 500</span></label>' +
       '<textarea class="input" id="issueDesc" maxlength="500" placeholder="What happened? Where, and when?" oninput="MemberViews.updateIssueCount()"></textarea></div>' +
-      '<div class="flex"><button class="btn btn-ghost grow" onclick="App.toast(\'Photo attach is a mock\')">📷 Add a photo</button>' +
+      '<div class="flex"><button class="btn btn-ghost grow" onclick="App.toast(\'Photo attach is a mock\')">Add a photo</button>' +
       '<button class="btn btn-primary grow" onclick="App.submitIssue()">Submit</button></div></div>' +
       '<div class="card"><h3>My reports</h3>' + (mine.length ? mine.map(function (i) {
         return '<div class="list-row"><div class="grow"><div class="bold">' + esc(i.title) + '</div>' +
@@ -500,7 +500,7 @@
 
   /* ---------- 20. celebrate ---------- */
   function celebrate() {
-    return '<div class="center mt24"><div style="font-size:64px">🔥</div>' +
+    return '<div class="center mt24"><span class="celebrate-flame">' + App.icon('flame', true) + '</span>' +
       '<h1 class="mt12">13 days in a row!</h1>' +
       '<p class="muted mt8">Nice — you checked in 13 days straight.</p>' +
       '<div class="card mt16"><h3>Badge earned soon</h3><p class="card-sub">15-day badge: 2 days to go</p>' +
@@ -604,13 +604,13 @@
     var done = document.querySelectorAll('.set-row.done').length;
     var total = document.querySelectorAll('.set-row').length;
     var prs = r.exercises.filter(function (ex) { return ex.pr; });
-    App.sheet('<h3>Workout done! 🎉</h3>' +
+    App.sheet('<h3>Workout done!</h3>' +
       '<div class="kv"><span class="k">Routine</span><span class="v">' + esc(r.name) + '</span></div>' +
       '<div class="kv"><span class="k">Duration</span><span class="v">' + esc(duration) + '</span></div>' +
       '<div class="kv"><span class="k">Sets</span><span class="v">' + done + ' / ' + total + ' done</span></div>' +
       '<div class="kv"><span class="k">Volume</span><span class="v">' + routineVolume(r).toLocaleString('en-PK') + ' kg</span></div>' +
       (prs.length ? '<h3 class="mt12">New PRs</h3>' + prs.map(function (ex) {
-        return '<p class="small">🏅 New PR: ' + esc(ex.name) + ' — ' + esc(ex.last) + '</p>';
+        return '<p class="small">New PR: ' + esc(ex.name) + ' — ' + esc(ex.last) + '</p>';
       }).join('') : '<p class="small muted mt12">No new PRs this time — next session is yours.</p>') +
       '<button class="btn btn-primary btn-block mt16" onclick="App.closeOverlay();App.go(\'#/workouts\')">Back to Workouts</button>');
   }

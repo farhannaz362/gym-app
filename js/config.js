@@ -3,6 +3,7 @@
    hardcodes the name; every screen reads it from here. */
 window.CONFIG = {
   APP_NAME: "GymApp", // Working title — to be decided by the owner.
+  DESIGN: "apple-hig-v1", // Design version — Apple HIG rebuild, 393x852 phone, Liquid Glass tab bar.
   GYM_NAME: "313 Fitness Club",
   GYM_CITY: "Lahore",
   GYM_PHONE: "0321-5550134",

@@ -41,9 +41,47 @@
     var pct = Math.max(0, Math.min(1, value / max));
     var r = 32, circ = 2 * Math.PI * r;
     return '<div class="ring"><svg width="76" height="76" viewBox="0 0 76 76">' +
-      '<circle cx="38" cy="38" r="' + r + '" fill="none" stroke="var(--surface-2)" stroke-width="8"/>' +
-      '<circle cx="38" cy="38" r="' + r + '" fill="none" stroke="' + color + '" stroke-width="8" stroke-linecap="round" stroke-dasharray="' + (circ * pct).toFixed(1) + " " + circ.toFixed(1) + '"/>' +
+      '<circle cx="38" cy="38" r="' + r + '" fill="none" style="stroke:var(--ring-track)" stroke-width="8"/>' +
+      '<circle cx="38" cy="38" r="' + r + '" fill="none" style="stroke:' + color + '" stroke-width="8" stroke-linecap="round" stroke-dasharray="' + (circ * pct).toFixed(1) + " " + circ.toFixed(1) + '"/>' +
       '</svg><div class="ring-num">' + center + "</div></div>";
+  }
+
+  /* ---------- SF Symbols-style line icons (inline SVG, no emoji) ----------
+     Each icon has an outline (stroke) form; some have a filled form used for
+     the active tab. Icons without a filled form render bolder when active. */
+  var ICONS = {
+    home: { o: '<path d="M4 11.3 12 4l8 7.3"/><path d="M6.5 10v10a1 1 0 0 0 1 1h4v-6h1v6h4a1 1 0 0 0 1-1V10"/>',
+            f: '<path d="M12 3.3 3.4 10.8v9.7A1.5 1.5 0 0 0 4.9 22h4.6v-6.2h5v6.2h4.6a1.5 1.5 0 0 0 1.5-1.5v-9.7L12 3.3z"/>' },
+    dumbbell: { o: '<path d="M7 7.5v9M4 10v4M17 7.5v9M20 10v4M7 12h10"/>', f: null },
+    qr: { o: '<path d="M3.5 3.5h7v7h-7zM13.5 3.5h7v7h-7zM3.5 13.5h7v7h-7z"/><path d="M13.5 13.5h3v3h-3zM20.5 13.5v3h-3M17 20.5h3.5"/>',
+          f: '<path d="M3.5 3.5h7v7h-7zM13.5 3.5h7v7h-7zM3.5 13.5h7v7h-7zM13.5 13.5h3v3h-3zM20.5 13.5h3v3h-3zM17 20.5h3.5v-3"/>' },
+    meals: { o: '<path d="M6 3v5a2 2 0 0 0 4 0V3M8 3v7M8 10v11M17 3v18M17 3c2.8 1.8 2.8 5.2 0 7"/>', f: null },
+    person: { o: '<circle cx="12" cy="8" r="3.6"/><path d="M5 20.5c.9-3.8 3.7-5.5 7-5.5s6.1 1.7 7 5.5"/>',
+              f: '<circle cx="12" cy="7.8" r="3.8"/><path d="M12 14.6c-3.9 0-6.9 2-7.7 6.4h15.4c-.8-4.4-3.8-6.4-7.7-6.4z"/>' },
+    scan: { o: '<path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="1" fill="currentColor" stroke="none"/>', f: null },
+    members: { o: '<circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 20c.7-3.2 2.9-4.8 5.5-4.8 1.2 0 2.3.3 3.2 1"/><circle cx="16.5" cy="9.5" r="2.6"/><path d="M15.5 15.4c2.6.2 4.4 1.7 5 4.6"/>', f: null },
+    payments: { o: '<rect x="3" y="6" width="18" height="12" rx="2.5"/><path d="M3 10.5h18"/>', f: null },
+    more: { o: '<circle cx="5.5" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="18.5" cy="12" r="1.5" fill="currentColor" stroke="none"/>', f: null },
+    bell: { o: '<path d="M12 4a5.2 5.2 0 0 0-5.2 5.2c0 3.8-1.4 5.3-2 6h14.4c-.6-.7-2-2.2-2-6A5.2 5.2 0 0 0 12 4z"/><path d="M10 19.5a2.2 2.2 0 0 0 4 0"/>', f: null },
+    play: { o: '<path d="M8 5.8v12.4c0 .9 1 1.5 1.8 1L19 13a1.2 1.2 0 0 0 0-2L9.8 4.9c-.8-.5-1.8 0-1.8.9z"/>',
+            f: '<path d="M8 5.8v12.4c0 .9 1 1.5 1.8 1L19 13a1.2 1.2 0 0 0 0-2L9.8 4.9c-.8-.5-1.8 0-1.8.9z"/>' },
+    flame: { o: '<path d="M12 3.2s5.2 4.6 5.2 9.3a5.2 5.2 0 0 1-10.4 0c0-1.9.9-3.4 1.9-4.7.4 1.4 1.2 2.2 2.1 2.4-.4-2.4.1-5.2 1.2-7z"/>',
+             f: '<path d="M12 3.2s5.2 4.6 5.2 9.3a5.2 5.2 0 0 1-10.4 0c0-1.9.9-3.4 1.9-4.7.4 1.4 1.2 2.2 2.1 2.4-.4-2.4.1-5.2 1.2-7z"/>' },
+    search: { o: '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>', f: null },
+    camera: { o: '<path d="M3.5 8h3l1.8-2.5h7.4L17.5 8h3A1.5 1.5 0 0 1 22 9.5v8A1.5 1.5 0 0 1 20.5 19h-17A1.5 1.5 0 0 1 2 17.5v-8A1.5 1.5 0 0 1 3.5 8z"/><circle cx="12" cy="13" r="3.4"/>', f: null },
+    clock: { o: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3.5 2"/>', f: null },
+    checkCircle: { o: '<circle cx="12" cy="12" r="8.5"/><path d="M8.4 12.4l2.5 2.5 4.7-5.2"/>', f: null },
+    xCircle: { o: '<circle cx="12" cy="12" r="8.5"/><path d="M9.5 9.5l5 5M14.5 9.5l-5 5"/>', f: null },
+    alert: { o: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V13"/><path d="M12 16.6h.01"/>', f: null }
+  };
+  function icon(name, filled) {
+    var ic = ICONS[name];
+    if (!ic) return "";
+    if (filled && ic.f) {
+      return '<svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true">' + ic.f + "</svg>";
+    }
+    var w = (filled && !ic.f) ? "2.3" : "1.7";
+    return '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="' + w + '" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ic.o + "</svg>";
   }
   function toast(msg) {
     var t = document.getElementById("toast");
@@ -111,65 +149,67 @@
     toast("New code generated");
   }
 
+  /* ---------- phone chrome: status bar, tab bar, toast + overlay ---------- */
+  function statusbarHTML() {
+    return '<div class="statusbar"><span>9:41</span><span class="sb-icons">' +
+      '<svg width="17" height="11" viewBox="0 0 17 11" fill="currentColor" aria-hidden="true"><rect x="0" y="7" width="3" height="4" rx="0.5"/><rect x="4.5" y="5" width="3" height="6" rx="0.5"/><rect x="9" y="2.5" width="3" height="8.5" rx="0.5"/><rect x="13.5" y="0" width="3" height="11" rx="0.5"/></svg>' +
+      '<svg width="16" height="11" viewBox="0 0 16 11" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M1.5 4.2a10 10 0 0 1 13 0M3.8 6.8a6.5 6.5 0 0 1 8.4 0"/><circle cx="8" cy="9.3" r="1.1" fill="currentColor" stroke="none"/></svg>' +
+      '<svg width="25" height="12" viewBox="0 0 25 12" fill="none" aria-hidden="true"><rect x="0.5" y="0.5" width="21" height="11" rx="3.5" stroke="currentColor" opacity="0.4"/><rect x="2" y="2" width="16" height="8" rx="2" fill="currentColor"/><path d="M23.5 4v4a2.2 2.2 0 0 0 0-4z" fill="currentColor" opacity="0.4"/></svg>' +
+      "</span></div>";
+  }
+  function overlayHTML() {
+    return '<div id="toast" role="status"></div><div id="overlay"></div>';
+  }
+  function tabbarHTML(tabs, active) {
+    var row = tabs.map(function (t) {
+      var on = active === t[0];
+      var badge = t[3] ? '<span class="cnt">' + t[3] + "</span>" : "";
+      return '<button class="' + (on ? "on" : "") + '" onclick="App.go(\'' + t[0] + '\')"><span class="tab-ico">' + icon(t[2], on) + "</span>" + t[1] + badge + "</button>";
+    }).join("");
+    return '<nav class="tabbar"><div class="tab-row">' + row + '</div><div class="home-indicator"></div></nav>';
+  }
+
   /* ---------- member shell ---------- */
   var MEMBER_TABS = [
-    ["#/home", "Home", "⌂"], ["#/workouts", "Workouts", "🏋"],
-    ["#/pass", "Pass", "▦"], ["#/meals", "Meals", "🍽"], ["#/profile", "Profile", "👤"]
+    ["#/home", "Home", "home"], ["#/workouts", "Workouts", "dumbbell"],
+    ["#/pass", "Pass", "qr"], ["#/meals", "Meals", "meals"], ["#/profile", "Profile", "person"]
   ];
   function memberShell(inner, activeTab, hideTabs) {
-    var tabs = "";
-    if (!hideTabs) {
-      tabs = '<nav class="tabbar">' + MEMBER_TABS.map(function (t) {
-        return '<button class="' + (activeTab === t[0] ? "on" : "") + '" onclick="App.go(\'' + t[0] + '\')"><span class="ico">' + t[2] + '</span>' + t[1] + "</button>";
-      }).join("") + "</nav>";
-    }
+    var tabs = hideTabs ? "" : tabbarHTML(MEMBER_TABS, activeTab);
     return '<div class="phone-wrap"><div class="phone">' +
-      '<div class="statusbar"><span>9:41</span><span>' + C.GYM_NAME + '</span><span>▰▰▰</span></div>' +
-      '<div class="screen">' + inner + "</div>" + tabs + "</div></div>";
+      statusbarHTML() +
+      '<div class="screen">' + inner + "</div>" + tabs + overlayHTML() + "</div></div>";
   }
 
   /* ---------- landing ---------- */
   function landing() {
-    return '<div class="landing"><div class="landing-hero">' +
+    return '<div class="phone-wrap"><div class="phone">' + statusbarHTML() +
+      '<div class="screen"><div class="landing"><div class="landing-hero">' +
       '<div class="app-mark">' + esc(C.APP_NAME.slice(0, 2).toUpperCase()) + "</div>" +
       "<h1>" + esc(C.APP_NAME) + "</h1>" +
       "<p>White-labelled gym app for gyms in Pakistan — QR attendance, memberships, payments, workouts, meals, and an owner dashboard. This is a <b>clickable mock</b> with demo data for " + esc(C.GYM_NAME) + ", " + esc(C.GYM_CITY) + ". No backend, no real payments.</p>" +
       "</div>" +
-      '<div class="pick-grid">' +
-      '<button class="pick-card" onclick="App.go(\'#/login\')"><div class="pick-ico">📱</div><h2>Member app</h2><p>Log in as Ahmed (Plan Gold) — Home, Pass with a fresh QR every 30 seconds, Workouts, Meals, Profile, renewals and issues.</p><span class="go">Open member app →</span></button>' +
-      '<button class="pick-card" onclick="App.go(\'#/dash\')"><div class="pick-ico">🖥️</div><h2>Owner dashboard</h2><p>Run ' + esc(C.GYM_NAME) + ' — live Inside Now, scanner, members, payments, issues, equipment, drift reports and settings. Switch roles to see Front Desk and Trainer views.</p><span class="go">Open dashboard →</span></button>' +
+      '<div class="card">' +
+      '<button class="list-row row-top" onclick="App.go(\'#/login\')"><span class="pick-ico">' + icon("person") + '</span><span class="grow"><span class="bold">Member app</span><span class="small muted" style="display:block">Log in as Ahmed (Plan Gold) — Home, Pass with a fresh QR every 30 seconds, Workouts, Meals, Profile, renewals and issues.</span></span><span class="chev">›</span></button>' +
+      '<button class="list-row row-top" onclick="App.go(\'#/dash\')"><span class="pick-ico">' + icon("scan") + '</span><span class="grow"><span class="bold">Owner dashboard</span><span class="small muted" style="display:block">Run ' + esc(C.GYM_NAME) + ' — live Inside Now, scanner, members, payments, issues, equipment, drift reports and settings. Switch roles to see Front Desk and Trainer views.</span></span><span class="chev">›</span></button>' +
       "</div>" +
-      '<div class="mock-note">Demo tips — Member app: use any phone number, the OTP is <b>123456</b>. Dashboard: pick a member on the Scanner screen to simulate a scan. Dark mode lives in Profile → Settings and in the dashboard sidebar. The app name is a working title and lives in one place (<code>js/config.js</code>).</div>' +
+      '<div class="mock-note">Demo tips — Member app: use any phone number, the OTP is <b>123456</b>. Dashboard: pick a member on the Scanner screen to simulate a scan. Dark mode lives in Profile → Settings and on the dashboard More tab. The app name is a working title and lives in one place (<code>js/config.js</code>).</div>' +
       '<p class="footer-note">' + esc(C.APP_NAME) + " · demo for " + esc(C.GYM_NAME) + " · " + esc(C.TODAY) + " · All data on this site is fake.</p>" +
-      "</div>";
+      "</div></div>" + overlayHTML() + "</div></div>";
   }
 
   /* ---------- dashboard shell ---------- */
-  var DASH_LINKS = [
-    ["#/dash", "Dashboard", "⌂"], ["#/dash/scanner", "Scanner", "▦"],
-    ["#/dash/live", "Inside now", "●"], ["#/dash/members", "Members", "👥"],
-    ["#/dash/payments", "Payments", "💳"], ["#/dash/renewals", "Renewals", "↻"],
-    ["#/dash/issues", "Issues", "✉"], ["#/dash/equipment", "Equipment", "🏋"],
-    ["#/dash/reports", "Reports", "📊"], ["#/dash/settings", "Settings", "⚙"]
+  var DASH_TABS = [
+    ["#/dash", "Home", "home"], ["#/dash/scanner", "Scan", "scan"],
+    ["#/dash/members", "Members", "members"], ["#/dash/payments", "Payments", "payments"],
+    ["#/dash/more", "More", "more"]
   ];
   function dashShell(inner, active) {
+    var tabs = DASH_TABS.map(function (t) { return t.slice(); });
     var openIssues = Mock.issues.filter(function (i) { return i.status === "open"; }).length;
-    var links = DASH_LINKS.map(function (l) {
-      var badge = (l[0] === "#/dash/issues" && openIssues) ? '<span class="cnt">' + openIssues + "</span>" : "";
-      return '<button class="side-link ' + (active === l[0] ? "on" : "") + '" onclick="App.go(\'' + l[0] + '\')"><span>' + l[2] + "</span>" + l[1] + badge + "</button>";
-    }).join("");
-    var roles = ["owner", "manager", "frontdesk", "trainer"].map(function (r) {
-      return '<option value="' + r + '"' + (Mock.role === r ? " selected" : "") + ">" + r[0].toUpperCase() + r.slice(1) + "</option>";
-    }).join("");
-    return '<div class="dash"><aside class="dash-side">' +
-      '<div class="brand"><div class="mark">' + esc(C.APP_NAME.slice(0, 2).toUpperCase()) + '</div><div><b>' + esc(C.GYM_NAME) + '</b><span>' + esc(C.APP_NAME) + " · Owner dashboard</span></div></div>" +
-      "<nav>" + links + "</nav>" +
-      '<div class="mt24"><label class="small muted">View as role</label><select class="input mt8" onchange="App.setRole(this.value)">' + roles + "</select>" +
-      '<p class="small muted mt8">Trainer sees assigned members read-only. Front Desk can scan, check in and take cash, but cannot change prices.</p>' +
-      '<button class="btn btn-ghost btn-block mt12" onclick="App.toggleTheme()">🌓 Toggle dark mode</button>' +
-      '<button class="btn btn-ghost btn-block mt8" onclick="App.go(\'#/\')">← Back to member app</button></div>' +
-      "</aside>" +
-      '<main class="dash-main">' + inner + "</main></div>";
+    if (openIssues) tabs[4] = ["#/dash/more", "More", "more", openIssues];
+    return '<div class="phone-wrap"><div class="phone">' + statusbarHTML() +
+      '<div class="screen">' + inner + "</div>" + tabbarHTML(tabs, active) + overlayHTML() + "</div></div>";
   }
 
   /* ---------- router ---------- */
@@ -183,9 +223,10 @@
     else if (parts[0] === "dash") {
       var D = window.DashViews || {};
       var r = parts[1] || "home", id = parts[2] ? decodeURIComponent(parts[2]) : null;
-      var map = { home: "home", scanner: "scanner", live: "live", members: "members", member: "memberDetail", "add-member": "addMember", payments: "payments", payment: "paymentDetail", renewals: "renewals", issues: "issues", issue: "issueDetail", reports: "reports", equipment: "equipment", settings: "settings" };
+      var map = { home: "home", scanner: "scanner", live: "live", members: "members", member: "memberDetail", "add-member": "addMember", payments: "payments", payment: "paymentDetail", renewals: "renewals", issues: "issues", issue: "issueDetail", reports: "reports", equipment: "equipment", settings: "settings", more: "more" };
       var fn = map[r] || "home";
-      var active = "#/dash" + (r === "home" ? "" : "/" + r);
+      var tabFor = { home: "#/dash", scanner: "#/dash/scanner", live: "#/dash/more", members: "#/dash/members", member: "#/dash/members", "add-member": "#/dash/members", payments: "#/dash/payments", payment: "#/dash/payments", renewals: "#/dash/more", issues: "#/dash/more", issue: "#/dash/more", reports: "#/dash/more", equipment: "#/dash/more", settings: "#/dash/more", more: "#/dash/more" };
+      var active = tabFor[r] || "#/dash";
       var inner = D[fn] ? D[fn](id) : "<p>Screen not built yet.</p>";
       if (r === "equipment" && id && D.equipmentDetail) inner = D.equipmentDetail(id);
       if (r === "member" && id && D.memberDetail) inner = D.memberDetail(id);
@@ -201,7 +242,8 @@
       if (route === "workout" && id && M.workout) inner = M.workout(id);
       if (route === "equipment" && id && M.equipmentDetail) inner = M.equipmentDetail(id);
       var hideTabs = (route === "login" || route === "join" || route === "celebrate");
-      var activeTab = "#/" + (route === "workout" ? "workouts" : route);
+      var memberTabFor = { home: "#/home", workouts: "#/workouts", workout: "#/workouts", pass: "#/pass", meals: "#/meals", profile: "#/profile", membership: "#/profile", pay: "#/profile", payments: "#/profile", attendance: "#/profile", issues: "#/profile", equipment: "#/profile", freeze: "#/profile", notifications: "#/profile", settings: "#/profile", stats: "#/home", celebrate: "#/home" };
+      var activeTab = memberTabFor[route] || "#/home";
       html = memberShell(inner, activeTab, hideTabs);
       view.innerHTML = html;
       if (M.mount) M.mount(route, id);
@@ -305,7 +347,7 @@
   window.App = {
     go: go, toast: toast, sheet: sheet, modal: modal, closeOverlay: closeOverlay,
     toggleTheme: toggleTheme, toggleLang: toggleLang, setRole: setRole,
-    esc: esc, money: money, avatar: avatar, statusBadge: statusBadge, ringHTML: ringHTML,
+    esc: esc, money: money, avatar: avatar, statusBadge: statusBadge, ringHTML: ringHTML, icon: icon,
     startQr: startQr, stopQr: stopQr, refreshQr: refreshQr, drawQR: drawQR,
     sendOtp: sendOtp, verifyOtp: verifyOtp, loginPassword: loginPassword, passwordLoginGo: passwordLoginGo, joinSubmit: joinSubmit,
     renew: renew, submitTrx: submitTrx, requestFreeze: requestFreeze, submitIssue: submitIssue,
