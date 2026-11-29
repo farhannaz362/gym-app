@@ -83,20 +83,274 @@
     var w = (filled && !ic.f) ? "2.3" : "1.7";
     return '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="' + w + '" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ic.o + "</svg>";
   }
+  /* ---------- fluid motion: springs (Apple "Designing Fluid Interfaces") ----------
+     springTo animates from the LIVE value with the LIVE velocity, so any
+     animation can be grabbed and re-targeted mid-flight without a jump.
+     dampingRatio 1.0 = critically damped (default, no overshoot);
+     ~0.8 only after a momentum flick. response ~0.3-0.4s.
+     Reduced motion: jump straight to the target, no spring. */
+  var REDUCED_MOTION = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  var REDUCED_TRANSPARENCY = !!(window.matchMedia && window.matchMedia("(prefers-reduced-transparency: reduce)").matches);
+  function project(initialVelocity, decelerationRate) {
+    var d = decelerationRate == null ? 0.998 : decelerationRate;
+    return (initialVelocity / 1000) * d / (1 - d);
+  }
+  function rubberband(overshoot, dimension, constant) {
+    var c = constant == null ? 0.55 : constant;
+    return (overshoot * dimension * c) / (dimension + c * Math.abs(overshoot));
+  }
+  function springTo(current, target, velocity, opts) {
+    opts = opts || {};
+    var dampingRatio = opts.dampingRatio == null ? 1.0 : opts.dampingRatio;
+    var response = opts.response == null ? 0.35 : opts.response;
+    var onUpdate = opts.onUpdate || function () {};
+    var onSettle = opts.onSettle || function () {};
+    var x = current, v = velocity || 0, t = target;
+    var raf = null, settled = false, last = null;
+    if (REDUCED_MOTION) {
+      onUpdate(t, 0); onSettle();
+      return { setTarget: function () {}, stop: function () {}, get value() { return t; }, get velocity() { return 0; } };
+    }
+    var omega = 2 * Math.PI / response;
+    var stiffness = omega * omega;
+    var damping = 2 * dampingRatio * omega;
+    function frame(now) {
+      if (settled) return;
+      if (last == null) last = now;
+      var dt = Math.min((now - last) / 1000, 0.032);
+      last = now;
+      var steps = Math.max(1, Math.ceil(dt / (1 / 120)));
+      var h = dt / steps;
+      for (var i = 0; i < steps; i++) {
+        var a = -stiffness * (x - t) - damping * v;
+        v += a * h;
+        x += v * h;
+      }
+      onUpdate(x, v);
+      if (Math.abs(x - t) < 0.1 && Math.abs(v) < 0.1) {
+        x = t; v = 0; settled = true; onUpdate(x, v); onSettle(); return;
+      }
+      raf = requestAnimationFrame(frame);
+    }
+    raf = requestAnimationFrame(frame);
+    return {
+      setTarget: function (nt, nv) {
+        t = nt; if (nv != null) v = nv;
+        if (settled) { settled = false; last = null; raf = requestAnimationFrame(frame); }
+      },
+      stop: function () { settled = true; if (raf) cancelAnimationFrame(raf); },
+      get value() { return x; },
+      get velocity() { return v; }
+    };
+  }
+
+  /* ---------- toast: spring in (slight translateY + opacity), auto-hide ~2.6s ---------- */
+  var toastSpring = null, toastTimer = null;
   function toast(msg) {
     var t = document.getElementById("toast");
-    t.textContent = msg; t.classList.add("show");
-    clearTimeout(t._h); t._h = setTimeout(function () { t.classList.remove("show"); }, 2600);
+    if (!t) return;
+    t.textContent = msg;
+    if (toastSpring) toastSpring.stop();
+    clearTimeout(toastTimer);
+    var p = 0;
+    function applyToast(pp) {
+      t.style.opacity = String(Math.max(0, Math.min(1, pp)));
+      t.style.transform = "translateX(-50%) translateY(" + ((1 - pp) * 8).toFixed(1) + "px)";
+    }
+    applyToast(0);
+    t.classList.add("show");
+    toastSpring = springTo(0, 1, 0, {
+      dampingRatio: 1.0, response: 0.3,
+      onUpdate: function (v) { p = v; applyToast(v); },
+      onSettle: function () { toastSpring = null; }
+    });
+    toastTimer = setTimeout(function () {
+      if (toastSpring) toastSpring.stop();
+      toastSpring = springTo(p, 0, 0, {
+        dampingRatio: 1.0, response: 0.3,
+        onUpdate: function (v) { p = v; applyToast(v); },
+        onSettle: function () { toastSpring = null; t.classList.remove("show"); }
+      });
+    }, 2600);
+  }
+
+  /* ---------- bottom sheet: spring-driven, draggable, interruptible ----------
+     Snap points are 0 (open) and sheet height (dismissed). Release chooses
+     the snap point nearest the PROJECTED endpoint (momentum projection),
+     never the release point alone. A dismissing sheet can be grabbed
+     mid-flight and follows the finger from its live position. */
+  var sheetState = null, sheetDrag = null;
+  var SHEET_DIM_ALPHA = REDUCED_TRANSPARENCY ? 0.6 : 0.4;
+  function applySheet(st) {
+    var p = Math.max(0, Math.min(1, 1 - st.y / st.H));
+    st.el.style.transform = "translateY(" + st.y.toFixed(1) + "px)";
+    st.backdrop.style.background = "rgba(0,0,0," + (SHEET_DIM_ALPHA * p).toFixed(3) + ")";
+    var blur = REDUCED_TRANSPARENCY ? 0 : (6 * p).toFixed(1);
+    st.backdrop.style.backdropFilter = "blur(" + blur + "px)";
+    st.backdrop.style.webkitBackdropFilter = "blur(" + blur + "px)";
+  }
+  function runSheetSpring(st, target, velocity, damping, onDone) {
+    if (st.spring) st.spring.stop();
+    st.spring = springTo(st.y, target, velocity || 0, {
+      dampingRatio: damping == null ? 1.0 : damping, response: 0.3,
+      onUpdate: function (yy) { st.y = yy; applySheet(st); },
+      onSettle: function () { st.spring = null; if (onDone) onDone(); }
+    });
+  }
+  function dismissSheet() {
+    var st = sheetState;
+    if (!st || st.closing) return;
+    st.closing = true;
+    runSheetSpring(st, st.H, 0, 1.0, function () {
+      if (sheetState === st) sheetState = null;
+      var o = document.getElementById("overlay");
+      if (o) o.innerHTML = "";
+    });
+  }
+  function sheetPointerDown(e) {
+    var st = sheetState;
+    if (!st) return;
+    if (e.button != null && e.button !== 0) return;
+    var fromGrab = !!(e.target && e.target.closest && e.target.closest(".grab"));
+    if (!fromGrab && st.el.scrollTop > 0) return; // content scrolls; drag only from the grab handle
+    sheetDrag = { startClientY: e.clientY, startY: st.y, committed: false, fromGrab: fromGrab, hist: [{ y: e.clientY, t: e.timeStamp }] };
+  }
+  function sheetPointerMove(e) {
+    var st = sheetState, d = sheetDrag;
+    if (!st || !d) return;
+    var dy = e.clientY - d.startClientY;
+    d.hist.push({ y: e.clientY, t: e.timeStamp });
+    if (d.hist.length > 6) d.hist.shift();
+    if (!d.committed) {
+      if (Math.abs(dy) < 10) return; // ~10px hysteresis before the drag commits
+      if (dy < 0 && !d.fromGrab) { sheetDrag = null; return; } // upward: let the sheet scroll
+      d.committed = true;
+      if (st.spring) { st.spring.stop(); st.spring = null; }
+      st.closing = false; // grabbed mid-flight: it now follows the finger
+      try { st.el.setPointerCapture(e.pointerId); } catch (err) {}
+    }
+    var ny = d.startY + dy;
+    if (ny < 0) ny = -rubberband(-ny, st.H, 0.55); // rubber-band above the open position
+    st.y = ny;
+    applySheet(st);
+    if (e.cancelable) e.preventDefault();
+  }
+  function sheetPointerUp(e) {
+    var st = sheetState, d = sheetDrag;
+    sheetDrag = null;
+    if (!st || !d || !d.committed) return;
+    var v = 0;
+    if (d.hist.length >= 2) {
+      var a = d.hist[0], b = d.hist[d.hist.length - 1];
+      var dt = (b.t - a.t) / 1000;
+      if (dt > 0.005) v = (b.y - a.y) / dt;
+    }
+    v = Math.max(-5000, Math.min(5000, v));
+    var projected = st.y + project(v); // momentum projection, decelerationRate 0.998
+    var target = Math.abs(projected - st.H) < Math.abs(projected - 0) ? st.H : 0;
+    var damping = Math.abs(v) > 600 ? 0.8 : 1.0; // bounce only after a momentum flick
+    if (target === st.H) {
+      st.closing = true;
+      runSheetSpring(st, st.H, v, damping, function () {
+        if (sheetState === st) sheetState = null;
+        var o = document.getElementById("overlay");
+        if (o) o.innerHTML = "";
+      });
+    } else {
+      st.closing = false;
+      runSheetSpring(st, 0, v, damping, null);
+    }
   }
   function sheet(html) {
-    document.getElementById("overlay").innerHTML =
-      '<div class="sheet-backdrop" onclick="if(event.target===this)App.closeOverlay()"><div class="sheet"><div class="grab"></div>' + html + "</div></div>";
+    var overlay = document.getElementById("overlay");
+    if (sheetState && sheetState.spring) sheetState.spring.stop();
+    if (modalState && modalState.spring) modalState.spring.stop();
+    sheetState = null; modalState = null; sheetDrag = null;
+    overlay.innerHTML =
+      '<div class="sheet-backdrop"><div class="sheet"><div class="grab"></div>' + html + "</div></div>";
+    var backdrop = overlay.querySelector(".sheet-backdrop");
+    var sh = overlay.querySelector(".sheet");
+    var st = { el: sh, backdrop: backdrop, H: sh.offsetHeight, y: 0, spring: null, closing: false };
+    st.y = st.H; // start dismissed (below the frame), spring up to open
+    sheetState = st;
+    applySheet(st);
+    sh.addEventListener("pointerdown", sheetPointerDown);
+    sh.addEventListener("pointermove", sheetPointerMove);
+    sh.addEventListener("pointerup", sheetPointerUp);
+    sh.addEventListener("pointercancel", sheetPointerUp);
+    backdrop.addEventListener("click", function (e) { if (e.target === backdrop) dismissSheet(); });
+    runSheetSpring(st, 0, 0, 1.0, null);
+  }
+
+  /* ---------- modal: spring in/out (scale from ~0.96 + opacity), same path both
+     ways, transform-origin anchored near the trigger element where one exists. ---------- */
+  var modalState = null;
+  function applyModal(st) {
+    var s = 0.96 + 0.04 * st.p;
+    st.el.style.transform = "scale(" + s.toFixed(4) + ")";
+    st.el.style.opacity = String(Math.max(0, Math.min(1, st.p)));
+    st.backdrop.style.background = "rgba(0,0,0," + (SHEET_DIM_ALPHA * st.p).toFixed(3) + ")";
+    var blur = REDUCED_TRANSPARENCY ? 0 : (4 * st.p).toFixed(1);
+    st.backdrop.style.backdropFilter = "blur(" + blur + "px)";
+    st.backdrop.style.webkitBackdropFilter = "blur(" + blur + "px)";
+  }
+  function runModalSpring(st, target, onDone) {
+    if (st.spring) st.spring.stop();
+    st.spring = springTo(st.p, target, 0, {
+      dampingRatio: 1.0, response: 0.35,
+      onUpdate: function (v) { st.p = v; applyModal(st); },
+      onSettle: function () { st.spring = null; if (onDone) onDone(); }
+    });
+  }
+  function dismissModal() {
+    var st = modalState;
+    if (!st || st.closing) return;
+    st.closing = true;
+    runModalSpring(st, 0, function () {
+      if (modalState === st) modalState = null;
+      var o = document.getElementById("overlay");
+      if (o) o.innerHTML = "";
+    });
   }
   function modal(html) {
-    document.getElementById("overlay").innerHTML =
-      '<div class="modal-backdrop" onclick="if(event.target===this)App.closeOverlay()"><div class="modal">' + html + "</div></div>";
+    var overlay = document.getElementById("overlay");
+    if (sheetState && sheetState.spring) sheetState.spring.stop();
+    if (modalState && modalState.spring) modalState.spring.stop();
+    sheetState = null; modalState = null; sheetDrag = null;
+    overlay.innerHTML =
+      '<div class="modal-backdrop"><div class="modal">' + html + "</div></div>";
+    var backdrop = overlay.querySelector(".modal-backdrop");
+    var m = overlay.querySelector(".modal");
+    var st = { el: m, backdrop: backdrop, p: 0, spring: null, closing: false };
+    var trig = document.activeElement;
+    if (trig && trig.getBoundingClientRect) {
+      try {
+        var r = trig.getBoundingClientRect(), mr = m.getBoundingClientRect();
+        if (r.width && mr.width) {
+          var ox = ((r.left + r.width / 2) - mr.left) / mr.width * 100;
+          var oy = ((r.top + r.height / 2) - mr.top) / mr.height * 100;
+          m.style.transformOrigin = Math.max(0, Math.min(100, ox)).toFixed(1) + "% " + Math.max(0, Math.min(100, oy)).toFixed(1) + "%";
+        }
+      } catch (err) {}
+    }
+    modalState = st;
+    applyModal(st);
+    backdrop.addEventListener("click", function (e) { if (e.target === backdrop) dismissModal(); });
+    runModalSpring(st, 1, null);
   }
-  function closeOverlay() { document.getElementById("overlay").innerHTML = ""; }
+  function closeOverlay() {
+    if (sheetState) { dismissSheet(); return; } // spring down, then remove
+    if (modalState) { dismissModal(); return; } // spring out along the same path
+    var o = document.getElementById("overlay");
+    if (o) o.innerHTML = "";
+  }
+  function stopOverlaySprings() {
+    if (sheetState && sheetState.spring) sheetState.spring.stop();
+    if (modalState && modalState.spring) modalState.spring.stop();
+    if (toastSpring) toastSpring.stop();
+    clearTimeout(toastTimer);
+    sheetState = null; modalState = null; sheetDrag = null; toastSpring = null;
+  }
   function go(hash) { location.hash = hash; window.scrollTo(0, 0); }
 
   /* ---------- QR (mock visual code — deterministic pattern from the token) ---------- */
@@ -149,14 +403,8 @@
     toast("New code generated");
   }
 
-  /* ---------- phone chrome: status bar, tab bar, toast + overlay ---------- */
-  function statusbarHTML() {
-    return '<div class="statusbar"><span>9:41</span><span class="sb-icons">' +
-      '<svg width="17" height="11" viewBox="0 0 17 11" fill="currentColor" aria-hidden="true"><rect x="0" y="7" width="3" height="4" rx="0.5"/><rect x="4.5" y="5" width="3" height="6" rx="0.5"/><rect x="9" y="2.5" width="3" height="8.5" rx="0.5"/><rect x="13.5" y="0" width="3" height="11" rx="0.5"/></svg>' +
-      '<svg width="16" height="11" viewBox="0 0 16 11" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M1.5 4.2a10 10 0 0 1 13 0M3.8 6.8a6.5 6.5 0 0 1 8.4 0"/><circle cx="8" cy="9.3" r="1.1" fill="currentColor" stroke="none"/></svg>' +
-      '<svg width="25" height="12" viewBox="0 0 25 12" fill="none" aria-hidden="true"><rect x="0.5" y="0.5" width="21" height="11" rx="3.5" stroke="currentColor" opacity="0.4"/><rect x="2" y="2" width="16" height="8" rx="2" fill="currentColor"/><path d="M23.5 4v4a2.2 2.2 0 0 0 0-4z" fill="currentColor" opacity="0.4"/></svg>' +
-      "</span></div>";
-  }
+  /* ---------- phone chrome: tab bar, toast + overlay ----------
+     No fake status bar or home indicator: the OS draws those. */
   function overlayHTML() {
     return '<div id="toast" role="status"></div><div id="overlay"></div>';
   }
@@ -166,7 +414,7 @@
       var badge = t[3] ? '<span class="cnt">' + t[3] + "</span>" : "";
       return '<button class="' + (on ? "on" : "") + '" onclick="App.go(\'' + t[0] + '\')"><span class="tab-ico">' + icon(t[2], on) + "</span>" + t[1] + badge + "</button>";
     }).join("");
-    return '<nav class="tabbar"><div class="tab-row">' + row + '</div><div class="home-indicator"></div></nav>';
+    return '<nav class="tabbar"><div class="tab-row">' + row + "</div></nav>";
   }
 
   /* ---------- member shell ---------- */
@@ -177,13 +425,12 @@
   function memberShell(inner, activeTab, hideTabs) {
     var tabs = hideTabs ? "" : tabbarHTML(MEMBER_TABS, activeTab);
     return '<div class="phone-wrap"><div class="phone">' +
-      statusbarHTML() +
       '<div class="screen">' + inner + "</div>" + tabs + overlayHTML() + "</div></div>";
   }
 
   /* ---------- landing ---------- */
   function landing() {
-    return '<div class="phone-wrap"><div class="phone">' + statusbarHTML() +
+    return '<div class="phone-wrap"><div class="phone">' +
       '<div class="screen"><div class="landing"><div class="landing-hero">' +
       '<div class="app-mark">' + esc(C.APP_NAME.slice(0, 2).toUpperCase()) + "</div>" +
       "<h1>" + esc(C.APP_NAME) + "</h1>" +
@@ -208,13 +455,14 @@
     var tabs = DASH_TABS.map(function (t) { return t.slice(); });
     var openIssues = Mock.issues.filter(function (i) { return i.status === "open"; }).length;
     if (openIssues) tabs[4] = ["#/dash/more", "More", "more", openIssues];
-    return '<div class="phone-wrap"><div class="phone">' + statusbarHTML() +
+    return '<div class="phone-wrap"><div class="phone">' +
       '<div class="screen">' + inner + "</div>" + tabbarHTML(tabs, active) + overlayHTML() + "</div></div>";
   }
 
   /* ---------- router ---------- */
   function render() {
     stopQr();
+    stopOverlaySprings(); // a route change discards the overlay; never animate a detached node
     var raw = location.hash.replace(/^#/, "") || "/";
     var parts = raw.split("/").filter(Boolean);
     var view = document.getElementById("view");
@@ -352,7 +600,8 @@
     sendOtp: sendOtp, verifyOtp: verifyOtp, loginPassword: loginPassword, passwordLoginGo: passwordLoginGo, joinSubmit: joinSubmit,
     renew: renew, submitTrx: submitTrx, requestFreeze: requestFreeze, submitIssue: submitIssue,
     checkInDemo: checkInDemo, loadStarter: loadStarter, exportPdf: exportPdf,
-    callMember: callMember, whatsappMember: whatsappMember, render: render
+    callMember: callMember, whatsappMember: whatsappMember, render: render,
+    spring: springTo, project: project, rubberband: rubberband
   };
 
   window.addEventListener("hashchange", render);
